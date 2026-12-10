@@ -1,0 +1,556 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Circuit Timer": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Circuit Timer"
+          }
+        }
+      }
+    },
+    "Background timer\nexperiment": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверка\nфонового таймера"
+          }
+        }
+      }
+    },
+    "Lock your iPhone after starting. Compare the current stage, sounds and Live Activity with the event log.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "После старта заблокируйте iPhone. Сравните этапы, звук и Live Activity с журналом событий."
+          }
+        }
+      }
+    },
+    "Test sequence": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сценарий"
+          }
+        }
+      }
+    },
+    "Quick · 2:03": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Быстрый · 2:03"
+          }
+        }
+      }
+    },
+    "Reference · 19:40": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Эталон · 19:40"
+          }
+        }
+      }
+    },
+    "Short intervals · 0:28": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Интервалы 1–3 с · 0:28"
+          }
+        }
+      }
+    },
+    "Long rest · 10:33": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Длинный отдых · 10:33"
+          }
+        }
+      }
+    },
+    "HealthKit experiment (iOS 26+)": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Эксперимент HealthKit (iOS 26+)"
+          }
+        }
+      }
+    },
+    "Requests workout permission only. No health data is read and no workout is saved.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Только разрешение на тренировочную сессию. Медицинские данные не читаются, тренировка не сохраняется."
+          }
+        }
+      }
+    },
+    "Baseline: no continuous background runtime. Suspension is expected; measure when it happens.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Базовый режим без постоянного фонового выполнения. Ожидается приостановка процесса — измеряем, когда она произойдёт."
+          }
+        }
+      }
+    },
+    "Sound signals": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Звуковые сигналы"
+          }
+        }
+      }
+    },
+    "Test sound": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверить звук"
+          }
+        }
+      }
+    },
+    "Signals mix with music and may play in Silent Mode. Device volume is unchanged.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сигналы звучат вместе с музыкой, в том числе в бесшумном режиме. Громкость устройства не меняется."
+          }
+        }
+      }
+    },
+    "Start experiment": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Начать проверку"
+          }
+        }
+      }
+    },
+    "Starting…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Запуск…"
+          }
+        }
+      }
+    },
+    "Preparation": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подготовка"
+          }
+        }
+      }
+    },
+    "Work": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Работа"
+          }
+        }
+      }
+    },
+    "Rest": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отдых"
+          }
+        }
+      }
+    },
+    "Between rounds": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Между кругами"
+          }
+        }
+      }
+    },
+    "Paused": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пауза"
+          }
+        }
+      }
+    },
+    "Pause": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пауза"
+          }
+        }
+      }
+    },
+    "Resume": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Продолжить"
+          }
+        }
+      }
+    },
+    "Stop": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Завершить"
+          }
+        }
+      }
+    },
+    "Stop workout": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Завершить тренировку"
+          }
+        }
+      }
+    },
+    "Stop this workout?": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Завершить тренировку?"
+          }
+        }
+      }
+    },
+    "Stay paused": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Оставить на паузе"
+          }
+        }
+      }
+    },
+    "Skip stage": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пропустить этап"
+          }
+        }
+      }
+    },
+    "Completed": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Завершена"
+          }
+        }
+      }
+    },
+    "Stopped": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Остановлена"
+          }
+        }
+      }
+    },
+    "Finish": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Финиш"
+          }
+        }
+      }
+    },
+    "NEXT": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ДАЛЕЕ"
+          }
+        }
+      }
+    },
+    "Thrusters": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Трастеры с гирей"
+          }
+        }
+      }
+    },
+    "Kettlebell swings": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Махи гирей"
+          }
+        }
+      }
+    },
+    "Kettlebell press": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Жим гирей"
+          }
+        }
+      }
+    },
+    "Goblet squats": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Приседания с гирей"
+          }
+        }
+      }
+    },
+    "Get ready": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Приготовьтесь"
+          }
+        }
+      }
+    },
+    "Measurements": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Измерения"
+          }
+        }
+      }
+    },
+    "Largest transition delay": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Максимальная задержка"
+          }
+        }
+      }
+    },
+    "Runtime gaps > 2 seconds": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пробелов выполнения > 2 с"
+          }
+        }
+      }
+    },
+    "Mark observation": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отметить наблюдение"
+          }
+        }
+      }
+    },
+    "Export event log": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Экспорт журнала"
+          }
+        }
+      }
+    },
+    "Event log": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Журнал событий"
+          }
+        }
+      }
+    },
+    "Done": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Готово"
+          }
+        }
+      }
+    },
+    "Next: %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Далее: %@"
+          }
+        }
+      }
+    },
+    "Round %lld / %lld": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Круг %1$lld / %2$lld"
+          }
+        }
+      }
+    },
+    "Remaining %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Осталось %@"
+          }
+        }
+      }
+    },
+    "Live Activity requested": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live Activity создана"
+          }
+        }
+      }
+    },
+    "Live Activities are disabled in Settings": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live Activities отключены в настройках"
+          }
+        }
+      }
+    },
+    "Update delayed": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обновление задерживается"
+          }
+        }
+      }
+    },
+    "API success does not confirm what appeared on the Lock Screen. Observe the card on the device.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Успешный вызов API не доказывает обновление экрана. Проверяйте карточку на устройстве."
+          }
+        }
+      }
+    },
+    "Interrupted. Restored checkpoint is approximate; unknown time was not counted.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тренировка прервана. Восстановлено приблизительное время последней записи. Неизвестный промежуток не учтён."
+          }
+        }
+      }
+    },
+    "Workout sessions require iOS 26 or later.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Для тренировочной сессии нужна iOS 26 или новее."
+          }
+        }
+      }
+    },
+    "Workout permission was not granted.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разрешение на тренировочную сессию не предоставлено."
+          }
+        }
+      }
+    },
+    "%lld seconds · %lld full rounds · %lld skipped work stages": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld сек · полных кругов: %2$lld · пропусков работы: %3$lld"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}
