@@ -9,6 +9,7 @@ import UIKit
     var selectedPreset = Preset.quick
     var useHealthKit = false
     var sound = true
+    var duckMusic = false
     var busy = false
     var errorMessage: String?
     var activityMessage = ""
@@ -97,7 +98,8 @@ import UIKit
         session = Session(stages: selectedPreset.stages, now: monotonicNow())
         markInitialCountdown()
         lastTick = monotonicNow(); lastHeartbeat = lastTick
-        persist(); log("session_started", "preset=\(selectedPreset.rawValue); healthKit=\(useHealthKit); sound=\(sound)")
+        audio.deactivate(); audio.mode = duckMusic ? .duck : .mix
+        persist(); log("session_started", "preset=\(selectedPreset.rawValue); healthKit=\(useHealthKit); sound=\(sound); audio=\(audio.mode.rawValue)")
         activateAudio("start")
         if ActivityAuthorizationInfo().areActivitiesEnabled, let s = session {
             do {
@@ -168,7 +170,10 @@ import UIKit
         session?.stop(at: monotonicNow()); completeRuntime(); persist(); publish(); log("stopped")
     }
     func changeSound(_ enabled: Bool) { sound = enabled; if !enabled { audio.stop() }; persist(); log("sound", "\(enabled)") }
-    func testSound() { play("transition", force: true) }
+    func testSound() {
+        if session?.active != true { audio.deactivate(); audio.mode = duckMusic ? .duck : .mix }
+        play("transition", force: true)
+    }
     func sceneChanged(_ name: String) {
         log("scene", name); tick(); persist()
         if name == "active" {
@@ -189,9 +194,10 @@ import UIKit
     }
     /// Activation only succeeds reliably in the foreground; a failure here is logged, never fatal.
     private func activateAudio(_ context: String) {
-        guard !audio.isActive else { return }
+        // Duck mode activates per signal; pre-activating would keep the music ducked.
+        guard !audio.isActive, audio.mode == .mix else { return }
         do { try audio.activate(); log("audio_session_activated", context) }
-        catch { log("audio_activation_error", "\(context): \(error.localizedDescription)") }
+        catch { log("audio_activation_error", "\(context): \(AudioSignals.describe(error))") }
     }
     private static func format(_ value: Double) -> String {
         value == .greatestFiniteMagnitude ? "unlimited" : String(format: "%.1f", value)
@@ -202,8 +208,11 @@ import UIKit
     }
     private func play(_ name: String, force: Bool = false) {
         guard sound || force else { return }
-        do { try audio.play(name); log("audio_play_requested", name) }
-        catch { errorMessage = error.localizedDescription; log("audio_error", error.localizedDescription) }
+        do { let path = try audio.play(name); log("audio_play_requested", "\(name); \(path)") }
+        catch {
+            errorMessage = error.localizedDescription
+            log("audio_error", (error as? AudioSignals.AudioError)?.errorDescription ?? "\(name): \(AudioSignals.describe(error)); \(error.localizedDescription)")
+        }
     }
     private func persist() {
         guard let session else { return }

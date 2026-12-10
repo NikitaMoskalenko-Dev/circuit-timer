@@ -88,6 +88,7 @@ struct PrototypeView: View {
                 Text(controller.useHealthKit ? String(localized: "Requests workout permission only. No health data is read and no workout is saved.") : String(localized: "Baseline: no continuous background runtime. Suspension is expected; measure when it happens."))
                     .font(.caption).foregroundStyle(.secondary)
                 Toggle("Sound signals", isOn: Binding(get: { controller.sound }, set: controller.changeSound))
+                Toggle("Duck music during signals", isOn: $controller.duckMusic)
                 Button("Test sound") { controller.testSound() }
                 Text("Signals mix with music and may play in Silent Mode. Device volume is unchanged.")
                     .font(.caption).foregroundStyle(.secondary)

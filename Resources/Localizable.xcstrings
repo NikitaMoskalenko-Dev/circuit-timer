@@ -121,6 +121,16 @@
         }
       }
     },
+    "Duck music during signals": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Приглушать музыку на время сигнала"
+          }
+        }
+      }
+    },
     "Test sound": {
       "localizations": {
         "ru": {
