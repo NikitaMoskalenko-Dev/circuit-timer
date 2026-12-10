@@ -7,9 +7,15 @@ import UIKit
     static let shared = SessionController()
     var session: Session?
     var selectedPreset = Preset.quick
-    var useHealthKit = false
-    var sound = true
+    var sessionTitle = ""
+    var useHealthKit = UserDefaults.standard.object(forKey: "useHealthKit") as? Bool ?? SessionController.supportsWorkouts {
+        didSet { UserDefaults.standard.set(useHealthKit, forKey: "useHealthKit") }
+    }
+    var sound = UserDefaults.standard.object(forKey: "sound") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(sound, forKey: "sound") }
+    }
     var duckMusic = false
+    static var supportsWorkouts: Bool { if #available(iOS 26.0, *) { true } else { false } }
     var busy = false
     var errorMessage: String?
     var activityMessage = ""
@@ -19,6 +25,7 @@ import UIKit
     var events: [String] = []
     let diagnostics = Diagnostics()
     private let audio = AudioSignals()
+    private let cues = NotificationSignals()
     private let runtime = WorkoutRuntime()
     private var activity: Activity<WorkoutActivity>?
     private var ticker: Task<Void, Never>?
@@ -29,12 +36,12 @@ import UIKit
     private var observers: [NSObjectProtocol] = []
     private let snapshotURL = URL.documentsDirectory.appendingPathComponent("session.json")
 
-    private struct Snapshot: Codable { var session: Session; var healthKit: Bool; var sound: Bool }
+    private struct Snapshot: Codable { var session: Session; var healthKit: Bool; var sound: Bool; var title: String? }
     private init() {
         if FileManager.default.fileExists(atPath: snapshotURL.path) {
             do {
                 let saved = try JSONDecoder().decode(Snapshot.self, from: Data(contentsOf: snapshotURL))
-                session = saved.session; useHealthKit = saved.healthKit; sound = saved.sound
+                session = saved.session; sessionTitle = saved.title ?? ""
                 if session?.active == true {
                     session?.recoverOnPause(at: monotonicNow()); recovered = true
                     log("recovered", "Last checkpoint only; unknown interval excluded")
@@ -44,6 +51,8 @@ import UIKit
         if let id = session?.id.uuidString {
             activity = Activity<WorkoutActivity>.activities.first { $0.attributes.sessionID == id }
         }
+        cues.onLog = { [weak self] name, detail in self?.log(name, detail) }
+        if session?.status != .running { cues.cancel() }
         runtime.onEvent = { [weak self] value in self?.log("workout_state", value) }
         runtime.onFailure = { [weak self] value in
             guard let self else { return }
@@ -86,8 +95,13 @@ import UIKit
             MainActor.assumeIsolated { action(values) }
         })
     }
-    func start() async {
-        guard !busy, session?.active != true else { return }
+    func start() async { await start(stages: selectedPreset.stages, title: "Lab · \(selectedPreset.rawValue)") }
+    func repeatLast() async {
+        guard let s = session, !s.active else { return }
+        await start(stages: s.stages, title: sessionTitle)
+    }
+    func start(stages: [Stage], title: String) async {
+        guard !busy, session?.active != true, !stages.isEmpty else { return }
         busy = true; defer { busy = false }
         errorMessage = nil; recovered = false; maxDelay = 0; heartbeatGaps = 0; sounded.removeAll()
         await publication?.value
@@ -95,11 +109,13 @@ import UIKit
         activity = nil
         do { if useHealthKit { try await runtime.start() } }
         catch { errorMessage = error.localizedDescription; log("start_failed", error.localizedDescription); return }
-        session = Session(stages: selectedPreset.stages, now: monotonicNow())
+        if sound { log("notifications_authorization", await cues.authorize()) }
+        session = Session(stages: stages, now: monotonicNow()); sessionTitle = title
         markInitialCountdown()
         lastTick = monotonicNow(); lastHeartbeat = lastTick
         audio.deactivate(); audio.mode = duckMusic ? .duck : .mix
-        persist(); log("session_started", "preset=\(selectedPreset.rawValue); healthKit=\(useHealthKit); sound=\(sound); audio=\(audio.mode.rawValue)")
+        persist(); rescheduleCues()
+        log("session_started", "title=\(title); stages=\(stages.count); healthKit=\(useHealthKit); sound=\(sound); audio=\(audio.mode.rawValue)")
         activateAudio("start")
         if ActivityAuthorizationInfo().areActivitiesEnabled, let s = session {
             do {
@@ -123,6 +139,7 @@ import UIKit
         }
         if !changes.isEmpty {
             persist(); publish()
+            if s.stages.count - s.index > 55 { rescheduleCues() }
             if s.status == .completed { play("finish"); completeRuntime(afterSignal: true) }
             else if changes.last!.delay < 1 { markInitialCountdown(); play("transition") }
         } else if (1...3).contains(Int(ceil(s.remaining))) {
@@ -138,7 +155,7 @@ import UIKit
     func pause(reason: String = "app_pause") {
         tick()
         guard session?.status == .running else { return }
-        session?.pause(at: monotonicNow()); audio.deactivate(); runtime.pause()
+        session?.pause(at: monotonicNow()); audio.deactivate(); cues.cancel(); runtime.pause()
         persist(); publish(); log(reason)
     }
     func resume() async {
@@ -149,7 +166,7 @@ import UIKit
         } else { runtime.resume() }
         recovered = false; session?.resume(at: monotonicNow()); lastTick = monotonicNow()
         activateAudio("resume")
-        persist(); publish(); log("resumed")
+        persist(); publish(); rescheduleCues(); log("resumed")
     }
     func setPaused(_ value: Bool, sessionID: String, revision: Int) async {
         guard let s = session, s.id.uuidString == sessionID, s.revision == revision, s.active else {
@@ -161,7 +178,7 @@ import UIKit
     func skip() {
         tick(); guard session?.active == true else { return }
         let wasRunning = session?.status == .running
-        session?.skip(at: monotonicNow()); persist(); publish(); log("skip")
+        session?.skip(at: monotonicNow()); persist(); publish(); rescheduleCues(); log("skip")
         if session?.status == .completed { if wasRunning { play("finish") }; completeRuntime(afterSignal: wasRunning) }
         else if wasRunning { markInitialCountdown(); play("transition") }
     }
@@ -169,7 +186,10 @@ import UIKit
         tick(); guard session?.active == true else { return }
         session?.stop(at: monotonicNow()); completeRuntime(); persist(); publish(); log("stopped")
     }
-    func changeSound(_ enabled: Bool) { sound = enabled; if !enabled { audio.stop() }; persist(); log("sound", "\(enabled)") }
+    func changeSound(_ enabled: Bool) {
+        sound = enabled; if !enabled { audio.stop() }
+        persist(); rescheduleCues(); log("sound", "\(enabled)")
+    }
     func testSound() {
         if session?.active != true { audio.deactivate(); audio.mode = duckMusic ? .duck : .mix }
         play("transition", force: true)
@@ -179,11 +199,18 @@ import UIKit
         if name == "active" {
             publish()
             if session?.status == .running { activateAudio("foreground") }
+            Task { await cues.auditDelivered() }
         }
+    }
+    func dismissResult() {
+        guard session?.active != true else { return }
+        session = nil; sessionTitle = ""
+        try? FileManager.default.removeItem(at: snapshotURL)
     }
     func marker() { log("manual_observation", "User marked visual/audio observation") }
     /// With `afterSignal`, keep runtime and audio alive for a second so the finish signal is not cut off.
     private func completeRuntime(afterSignal: Bool = false) {
+        cues.cancel()
         guard afterSignal else { runtime.end(); audio.deactivate(); return }
         let id = session?.id
         Task { [weak self] in
@@ -199,6 +226,18 @@ import UIKit
         do { try audio.activate(); log("audio_session_activated", context) }
         catch { log("audio_activation_error", "\(context): \(AudioSignals.describe(error))") }
     }
+    private func rescheduleCues() {
+        guard sound, let s = session, s.status == .running else { cues.cancel(); return }
+        let now = Date()
+        let list = s.upcomingBoundaries.map { b -> NotificationSignals.Cue in
+            let lead = b.endingDuration >= 3.5 && b.offset >= 3.3
+            let finish = b.nextIndex == nil
+            let body = b.nextIndex.map { s.stages[$0].phase.title + " · " + s.stages[$0].name.localized } ?? String(localized: "Finish")
+            let sound = finish ? (lead ? "cue_finish" : "finish") : (lead ? "cue_transition" : "transition")
+            return .init(fireIn: lead ? b.offset - 3 : b.offset, sound: sound, body: body, boundary: now.addingTimeInterval(b.offset))
+        }
+        cues.schedule(list, thread: s.id.uuidString)
+    }
     private static func format(_ value: Double) -> String {
         value == .greatestFiniteMagnitude ? "unlimited" : String(format: "%.1f", value)
     }
@@ -206,8 +245,9 @@ import UIKit
         guard let s = session, s.remaining <= 3 else { return }
         sounded.insert("\(s.id)-\(s.index)-\(Int(ceil(s.remaining)))")
     }
+    /// In-app playback only in the foreground; in the background the scheduled notifications sound instead.
     private func play(_ name: String, force: Bool = false) {
-        guard sound || force else { return }
+        guard force || (sound && UIApplication.shared.applicationState == .active) else { return }
         do { let path = try audio.play(name); log("audio_play_requested", "\(name); \(path)") }
         catch {
             errorMessage = error.localizedDescription
@@ -217,7 +257,7 @@ import UIKit
     private func persist() {
         guard let session else { return }
         do {
-            let data = try JSONEncoder().encode(Snapshot(session: session, healthKit: useHealthKit, sound: sound))
+            let data = try JSONEncoder().encode(Snapshot(session: session, healthKit: useHealthKit, sound: sound, title: sessionTitle))
             try data.write(to: snapshotURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
         } catch { errorMessage = error.localizedDescription; log("persistence_error", error.localizedDescription) }
     }

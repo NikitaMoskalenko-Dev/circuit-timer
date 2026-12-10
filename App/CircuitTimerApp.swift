@@ -25,18 +25,30 @@ struct PrototypeView: View {
     @Bindable var controller: SessionController
     @State private var confirmStop = false
     @State private var showLog = false
+    @State private var editing: WorkoutTemplate?
+    @State private var showLab = false
+    private let store = TemplateStore.shared
     private let accent = Color(red: 0.84, green: 0.95, blue: 0.42)
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
-                    Text("CIRCUIT / LAB").font(.caption.weight(.semibold)).tracking(3).foregroundStyle(.secondary)
-                    if let s = controller.session, s.active { activeSession(s) }
-                    else { configuration }
-                    if let error = controller.errorMessage {
-                        Label(error, systemImage: "exclamationmark.triangle").font(.footnote).foregroundStyle(.red)
+                    if let s = controller.session, s.active {
+                        activeSession(s)
+                        if let error = controller.errorMessage {
+                            Label(error, systemImage: "exclamationmark.triangle").font(.footnote).foregroundStyle(.red)
+                        }
+                    } else {
+                        if let s = controller.session { result(s) }
+                        LibrarySection(store: store, controller: controller, editing: $editing)
+                        if let error = controller.errorMessage {
+                            Label(error, systemImage: "exclamationmark.triangle").font(.footnote).foregroundStyle(.red)
+                        }
+                        settings
+                        DisclosureGroup("Lab", isExpanded: $showLab) {
+                            VStack(alignment: .leading, spacing: 16) { configuration; diagnostics }.padding(.top, 12)
+                        }.font(.headline)
                     }
-                    diagnostics
                 }.padding(24)
             }
             .background(Color(uiColor: .systemGroupedBackground))
@@ -52,6 +64,7 @@ struct PrototypeView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                 Button { showLog = true } label: { Image(systemName: "list.bullet.rectangle") }.accessibilityLabel("Event log")
             } }
+            .sheet(item: $editing) { TemplateEditor(template: $0, store: store) }
             .sheet(isPresented: $showLog) {
                 NavigationStack {
                     List(controller.events.reversed(), id: \.self) { Text($0).font(.caption.monospaced()).textSelection(.enabled) }
@@ -67,15 +80,9 @@ struct PrototypeView: View {
     }
     private var configuration: some View {
         VStack(alignment: .leading, spacing: 20) {
-            Text("Background timer\nexperiment").font(.largeTitle.bold())
+            Text("Background timer\nexperiment").font(.title2.bold())
             Text("Lock your iPhone after starting. Compare the current stage, sounds and Live Activity with the event log.")
                 .font(.subheadline).foregroundStyle(.secondary)
-            if let s = controller.session, !s.active {
-                VStack(alignment: .leading, spacing: 8) {
-                    Label(s.status == .completed ? String(localized: "Completed") : String(localized: "Stopped"), systemImage: "checkmark.circle")
-                    Text("\(Int(s.elapsed)) seconds · \(s.fullRounds) full rounds · \(s.skippedWork) skipped work stages").font(.caption)
-                }.padding().frame(maxWidth: .infinity, alignment: .leading).background(accent.opacity(0.35), in: RoundedRectangle(cornerRadius: 18))
-            }
             VStack(alignment: .leading, spacing: 16) {
                 Picker("Test sequence", selection: $controller.selectedPreset) {
                     Text("Quick · 2:03").tag(Preset.quick)
@@ -83,15 +90,7 @@ struct PrototypeView: View {
                     Text("Short intervals · 0:28").tag(Preset.short)
                     Text("Long rest · 10:33").tag(Preset.longRest)
                 }.pickerStyle(.menu)
-                Toggle("HealthKit experiment (iOS 26+)", isOn: $controller.useHealthKit)
-                    .disabled(!supportsWorkouts)
-                Text(controller.useHealthKit ? String(localized: "Requests workout permission only. No health data is read and no workout is saved.") : String(localized: "Baseline: no continuous background runtime. Suspension is expected; measure when it happens."))
-                    .font(.caption).foregroundStyle(.secondary)
-                Toggle("Sound signals", isOn: Binding(get: { controller.sound }, set: controller.changeSound))
                 Toggle("Duck music during signals", isOn: $controller.duckMusic)
-                Button("Test sound") { controller.testSound() }
-                Text("Signals mix with music and may play in Silent Mode. Device volume is unchanged.")
-                    .font(.caption).foregroundStyle(.secondary)
             }.padding(18).background(.background, in: RoundedRectangle(cornerRadius: 22))
             Button { Task { await controller.start() } } label: {
                 Label(controller.busy ? String(localized: "Starting…") : String(localized: "Start experiment"), systemImage: "play.fill")
@@ -101,6 +100,9 @@ struct PrototypeView: View {
     }
     @ViewBuilder private func activeSession(_ s: Session) -> some View {
         VStack(alignment: .leading, spacing: 22) {
+            if !controller.sessionTitle.isEmpty {
+                Text(controller.sessionTitle).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            }
             HStack {
                 Text(s.status == .paused ? String(localized: "Paused") : s.current.phase.title)
                     .font(.subheadline.weight(.semibold)).padding(.horizontal, 14).padding(.vertical, 8)
@@ -143,6 +145,35 @@ struct PrototypeView: View {
             }
             Toggle("Sound signals", isOn: Binding(get: { controller.sound }, set: controller.changeSound))
         }
+    }
+    private func result(_ s: Session) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label(s.status == .completed ? String(localized: "Workout completed") : String(localized: "Workout stopped"),
+                  systemImage: s.status == .completed ? "checkmark.circle.fill" : "stop.circle").font(.headline)
+            if !controller.sessionTitle.isEmpty { Text(controller.sessionTitle).font(.subheadline) }
+            Text("Time: \(formatDuration(Int(s.elapsed.rounded()))) · Full rounds: \(s.fullRounds) of \(s.stages.last?.round ?? 0)")
+                .font(.caption)
+            if s.skippedWork > 0 { Text("Skipped work stages: \(s.skippedWork)").font(.caption) }
+            HStack {
+                Button("Repeat") { Task { await controller.repeatLast() } }.buttonStyle(.borderedProminent).disabled(controller.busy)
+                Spacer()
+                Button("Done") { controller.dismissResult() }
+            }
+        }.padding(18).frame(maxWidth: .infinity, alignment: .leading)
+            .background(accent.opacity(0.35), in: RoundedRectangle(cornerRadius: 18))
+    }
+    private var settings: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Settings").font(.headline)
+            Toggle("Sound signals", isOn: Binding(get: { controller.sound }, set: controller.changeSound))
+            Button("Test sound") { controller.testSound() }
+            Toggle("Keep running when locked (HealthKit, iOS 26+)", isOn: $controller.useHealthKit)
+                .disabled(!supportsWorkouts)
+            Text(controller.useHealthKit ? String(localized: "The timer runs as a workout session while the phone is locked. No health data is read and no workout is saved.") : String(localized: "Without it iOS suspends the app about 15 seconds after locking: keep the app open."))
+                .font(.caption).foregroundStyle(.secondary)
+            Text("On the Lock Screen signals arrive as notifications: allow them, and keep the ring/silent switch on ring. Music keeps playing.")
+                .font(.caption).foregroundStyle(.secondary)
+        }.font(.subheadline).padding(18).background(.background, in: RoundedRectangle(cornerRadius: 20))
     }
     private var diagnostics: some View {
         VStack(alignment: .leading, spacing: 12) {

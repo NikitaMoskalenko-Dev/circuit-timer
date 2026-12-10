@@ -11,7 +11,7 @@ let project = Project(name: "CircuitTimer", targets: [
            infoPlist: .extendingDefault(with: [
             "CFBundleDisplayName": "Circuit Lab", "CFBundleShortVersionString": "0.1.0", "CFBundleVersion": "1",
             "NSSupportsLiveActivities": true, "UIBackgroundModes": ["audio"],
-            "NSHealthUpdateUsageDescription": "Optional workout-session experiment for background timing. No workout is saved.",
+            "NSHealthUpdateUsageDescription": "Circuit Timer runs your workout as a workout session so the timer, signals and Lock Screen card keep going while the phone is locked. No health data is read and no workout is saved.",
             "NSHealthShareUsageDescription": "This prototype does not request access to read health data.",
             "UILaunchScreen": [:], "UISupportedInterfaceOrientations": ["UIInterfaceOrientationPortrait"],
             "LSSupportsOpeningDocumentsInPlace": true, "UIFileSharingEnabled": true,

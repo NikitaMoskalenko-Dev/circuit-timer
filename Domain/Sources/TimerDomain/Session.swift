@@ -38,6 +38,14 @@ public struct Transition: Sendable {
     public var delay: Double { max(0, observed - expected) }
 }
 
+/// The end of a stage, measured in active (unpaused) seconds from the session's current position.
+public struct Boundary: Equatable, Sendable {
+    public var offset: Double
+    /// Index of the stage that starts here; `nil` means the session finishes.
+    public var nextIndex: Int?
+    public var endingDuration: Double
+}
+
 public struct Session: Codable, Sendable {
     public enum Status: String, Codable, Sendable { case running, paused, completed, stopped }
     public let id: UUID
@@ -57,6 +65,18 @@ public struct Session: Codable, Sendable {
         Set(stages.map(\.round)).filter { round in
             stages.indices.filter { stages[$0].round == round && stages[$0].phase == .work }.allSatisfy { completedWork.contains($0) }
         }.count
+    }
+    /// Every remaining stage end, assuming no pause or skip. Empty unless active.
+    public var upcomingBoundaries: [Boundary] {
+        guard active else { return [] }
+        var offset = remaining
+        var result: [Boundary] = []
+        for i in index..<stages.count {
+            let next = i + 1 < stages.count ? i + 1 : nil
+            result.append(Boundary(offset: offset, nextIndex: next, endingDuration: stages[i].duration))
+            if let next { offset += stages[next].duration }
+        }
+        return result
     }
     public init(stages: [Stage], now: Double) {
         precondition(!stages.isEmpty && stages.allSatisfy { $0.duration > 0 })

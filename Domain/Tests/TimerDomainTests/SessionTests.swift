@@ -48,3 +48,20 @@ import Testing
     s.advance(to: 11); #expect(s.index == 1 && s.remaining == 2)
     s.skip(at: 11); #expect(s.status == .completed && s.skippedWork == 1)
 }
+@Test func upcomingBoundariesFollowSchedule() {
+    var s = Session(stages: [Stage(.work, "A", 1, 10), Stage(.rest, "B", 1, 5), Stage(.work, "B", 1, 10)], now: 0)
+    s.advance(to: 4)
+    let b = s.upcomingBoundaries
+    #expect(b.map(\.offset) == [6, 11, 21])
+    #expect(b.map(\.nextIndex) == [1, 2, nil])
+    #expect(b.map(\.endingDuration) == [10, 5, 10])
+    s.pause(at: 5)
+    #expect(s.upcomingBoundaries.first?.offset == 5)
+    s.stop(at: 6)
+    #expect(s.upcomingBoundaries.isEmpty)
+}
+@Test func referencePlanBoundariesEndAtTotal() {
+    let s = Session(stages: Preset.standard.stages, now: 0)
+    #expect(s.upcomingBoundaries.last?.offset == 1180)
+    #expect(s.upcomingBoundaries.count == Preset.standard.stages.count)
+}
